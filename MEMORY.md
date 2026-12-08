@@ -500,5 +500,24 @@ patch 内容 `- id: dsh-lan` + `disabled: true`（否则抢 4080 会让 startup 
 即全绿；验完按端口 `Stop-Process` 清理。
 
 ### 7) 版本结果（均未发布 npm）
-`dsh-cost-panel` **1.8.0** / `dsh-organizer-sidebar` **1.4.0** / `dsh-xchat` **1.1.0** /
+`dsh-cost-panel` **1.8.1** / `dsh-organizer-sidebar` **1.4.0** / `dsh-xchat` **1.1.0** /
 `dsh-lan` **0.2.2**（顺带修 `dsh.client.inject:["slots"]` → `[]`）/ `dsh-file-actions` **0.1.1**。
+### 8) 官方定价核对（2026-12-08）
+
+按 <https://api-docs.deepseek.com/zh-cn/quick_start/pricing> 逐项核对 `LEGACY_RATES`（元/1M tokens）：
+
+| 费率 | 官网 空闲 | 官网 高峰 | 插件旧值(空闲/高峰) |
+|---|---|---|---|
+| deepseek-flash 命中 | 0.02 | 0.04 | 0.05 / 0.10 ❌ |
+| deepseek-flash 未命中 | 1 | 2 | 1.5 / 3.0 ❌ |
+| deepseek-flash 输出 | 4 | 8 | 4.5 / 9.0 ❌ |
+| deepseek-v4-pro 命中 | 0.15 | 0.30 | 0.15 / 0.30 ✓ |
+| deepseek-v4-pro 未命中 | 4.5 | 9.0 | 4.5 / 9.0 ✓ |
+| deepseek-v4-pro 输出 | 13.5 | 27.0 | 13.5 / 27.0 ✓ |
+
+→ 只有 **Flash 档过期**，已改为空闲 `0.02/1/4`、高峰 `0.04/2/8`；`old` 档只用于 2026-08-17 之前的历史事件。
+峰谷规则原本就与官网一致（工作日 9–12、14–18），补了"其余时段含中国法定节假日为空闲价"的措辞；
+`TIER_LABELS` 改用官网现行模型名（`deepseek-flash` / `deepseek-v4-pro`，`isLegacy` 与 pro/flash 分档逻辑都能正确命中）。
+
+另注：官网自 **2026-11-18 12:00** 起，服务端搜索/抓取的工具调用**本身不再计费**（结果拼进上下文按 token 计费）；
+本插件只按 token 记账，无需改动。Search/Fetch API（5 元/1000 次）也不在插件记账范围内。

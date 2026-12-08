@@ -65,7 +65,7 @@ dsh plugin --profile web add link:C:/path/to/dsh-plugins/dsh-file-actions
 
 | npm 包 | 目录 | 版本 | 状态 | 说明 |
 |--------|------|------|------|------|
-| `dsh-cost-panel` | [`dsh-cost-panel/`](dsh-cost-panel/) | 1.8.0 | ✅ 已装（0.2.2-rc.5 适配） | 双轨计费面板：会话头部实时计费、历史调用/定价表、跨会话总量统计、DeepSeek API 余额 |
+| `dsh-cost-panel` | [`dsh-cost-panel/`](dsh-cost-panel/) | 1.8.1 | ✅ 已装（0.2.2-rc.5 适配 + 官网定价校准） | 双轨计费面板：会话头部实时计费、历史调用/定价表、跨会话总量统计、DeepSeek API 余额 |
 | `dsh-organizer-sidebar` | [`dsh-organizer-sidebar/`](dsh-organizer-sidebar/) | 1.4.0 | ✅ 已装（0.2.2-rc.5 适配） | 会话侧边栏组织器：拖拽分组/排序、已归档/已删除双 tab、批量还原、子代理管理 |
 | `dsh-xchat` | [`dsh-xchat/`](dsh-xchat/) | 1.1.0 | ✅ 已装（0.2.2-rc.5 适配） | 跨会话知识桥：`@` 会话候选 + 拖拽会话入聊天窗 + `xchat_query` 工具 |
 | `dsh-lan` | [`dsh-lan/`](dsh-lan/) | 0.2.2 | ⚠️ 仓库版（npm 上仍是 0.2.1，发布前需对齐源码） | LAN 网关 + 机器切换器：把各机 loopback 的 DSH 上抛局域网并互相内嵌 |
