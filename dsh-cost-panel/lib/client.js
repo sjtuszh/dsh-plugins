@@ -527,7 +527,7 @@ window.__ModuleLoader__.load({
           method: "snapshot",
           invocation: { kind: "direct" },
           parameters: [],
-          result: { mode: "strict", typeSymbol: "dsh-cost-panel/types#CostGlobalSnapshot", schema: stubSchema },
+          result: { mode: "strict", typeSymbol: "dsh-cost-panel/types#CostGlobalSnapshot", schema: stubSchema, create: function () { return stubSchema; } },
           sourceLocation: { file: "dsh-cost-panel/lib/host.js", line: 1, column: 1 },
         },
       ],

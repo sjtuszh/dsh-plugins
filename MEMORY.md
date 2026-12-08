@@ -435,3 +435,70 @@ ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({ name: 'sid
 - 安装侧：pnpm 11 的 `minimumReleaseAge`（10 天）会拦住刚发布的版本 → 在
   `profiles/web/pnpm-workspace.yaml` 的 `minimumReleaseAgeExclude` 里按 `pkg@ver` 放行。
 
+
+---
+
+## 13.7 DSH 0.2.2-rc.5 适配（2026-12-08）
+
+用户在 2026-11~12 把 DSH 从 `0.1.5-rc.2` 升到 **`0.2.2-rc.5`**，随后部分插件失效；本次完成全部 5 个插件的适配。
+
+### 诊断入口（先看日志，别猜）
+托盘启动会把 stdout 追加到 `dsh-tray/dsh-tray.log`，插件级失败直接写在那里：
+
+```
+typert-loader: 2 typert contributor(s) failed to register:
+- dsh-cost-panel        "costglobal/snapshot" result codec has no create() factory
+- dsh-organizer-sidebar "organizer/load" parameter codec has no create() factory
+```
+
+判断"插件客户端还活着没"最可靠：`cordis_inspect_query`(platform=client, provider=Slots,
+method=listSubTree, root=<槽位>)，看 occupant 的 `active`。**注意 registrant 一律显示 "WC"**，
+我们的插件靠 `id`/`key` 区分（我一度因此误判 organizer 没注册，实际它占着 `sidebar.workspaces` 的 priority -2）。
+
+### 1) typert 契约：每个 codec 必须带 `create()` 工厂
+0.2 的 `@deepseek-ai/dsh-typert-loader` 用其导出的 `validateTypertManifest()` 校验；每个 codec
+（`result`、每个 `parameters[].codec`、以及可选 `strictCodec`）必须 `mode:'strict'` + `typeSymbol` +
+**`create: () => ZodSchema`**。0.1.x 的 `schema` 字段不再被识别，报错只说"没有 create() 工厂"。
+
+官方产物由 generator 生成：`createTypertRemoteInfo(spec, z)` 构造，codec 写 `create: <工厂>`，且
+**每个参数同时给 `codec` 与 `strictCodec`**（`descriptor.input({ strict: true })` 只读 `strictCodec`）。
+
+我们的做法：**不动声明式清单**，在两个 `lib/typert.host.js` 末尾加「后置归一化层」，把 `schema` 映射成
+`create: () => schema`，并给参数补 `strictCodec` 镜像（保留 `schema` 兼容旧消费方）。
+验证脚本（`dsh_WS` 根目录，未入库）：
+- `_validate_typert.mjs <pkg> <manifest> <loader lib/index.js>` —— 直接调官方校验器
+- `_verify_remote_info.mjs <manifest>` —— 用真实 `createTypertRemoteInfo` 演练 strict/non-strict 输入与 result
+
+### 2) 客户端描述符
+`lib/typert.remote-client.js` 与内联在 `lib/client.js` 的描述符原为 `{ mode, typeSymbol, schema: stub }`。
+0.2.2 的 `ctx.remote.$mount()` 仍接受它（cost-panel 胶囊 active 即证），但已统一补 `create: () => stubSchema`
+与官方形状对齐。
+
+### 3) `ctx.subagents` 的破坏性变更（organizer / xchat 都中招）
+
+| 0.1.x | 0.2.2 |
+|---|---|
+| `startContinuable({ provider, label, request:{prompt,parent}, signal })` | **`startActivation({ provider, label, delivery:'parent', prompt, parent, signal })`**（摊平；`delivery` 必填 `'parent'\|'caller'`） |
+| `list()` 枚举 provider | **已移除** → `getProvider('fork')`（继承上下文）/ `getProvider('spawn')`（全新） |
+| `listChildren(id)` | **已移除** → `listDescendants(id, signal)`（递归；行里仍有 `kind`/`label`） |
+| `drainContinuableChildren(parent, [id])` | **已移除**；按 id 释放无替代，整树才用 `drainDescendants([root])` |
+| `interrupt(id, { kind:'user', parentSessionId })` | **`interrupt(id, { kind:'user' })`**（用户授权不再带父 id） |
+
+### 4) 兼容声明：`engines.dsh`
+0.2.1-alpha.3 起 `engines.dsh` **单独**决定兼容性（忽略 peer；不写才回退 peer 规则）。5 个包统一：
+`"engines": { "dsh": ">=0.2.2-rc.5 <0.3.0" }`。注意 **`^0.2.2` 不匹配 `0.2.2-rc.5` 这类预发布**，别写错。
+
+### 5) 升级后 `dsh` 命令消失
+`npm i -g` 中途失败的症状：`%APPDATA%\npm` 里只剩 `.dsh.cmd-XXXX` / `.dsh.ps1-XXXX` 临时名，没有 `dsh.cmd`
+→ 命令行找不到 `dsh`（但托盘用 `node lib/bin.js` 起的服务还在跑）。修法：重跑
+`npm i -g @deepseek-ai/dsh@0.2.2-rc.5` 重建 shim。
+
+### 6) 验证方法（不动用户的 3080 会话）
+开 **第二个实例**：`dsh --profile web --patch <patch.yml> --port 3099 --no-open`，
+patch 内容 `- id: dsh-lan` + `disabled: true`（否则抢 4080 会让 startup 整体失败）。
+判定：stdout 无 `typert-loader: ... failed to register`、无 `startup failed: N required plugins did not activate`
+即全绿；验完按端口 `Stop-Process` 清理。
+
+### 7) 版本结果（均未发布 npm）
+`dsh-cost-panel` **1.8.0** / `dsh-organizer-sidebar` **1.4.0** / `dsh-xchat` **1.1.0** /
+`dsh-lan` **0.2.2**（顺带修 `dsh.client.inject:["slots"]` → `[]`）/ `dsh-file-actions` **0.1.1**。

@@ -64,3 +64,31 @@ export const TYPERT = {
     objects: [],
   },
 };
+
+// ---------------------------------------------------------------------------
+// DSH 0.2.x 兼容层
+// 0.2 起 typert-loader 的 validateTypertManifest 要求每个 codec 提供 create()
+// 工厂（0.1.x 时代只有 schema 字段；官方生成产物在 0.2 已改为 create: () => ZodSchema）。
+// 这里在不改动上面声明式清单的前提下补齐 create()，并保留 schema 以兼容旧消费方。
+// ---------------------------------------------------------------------------
+function withCreateFactory(codec) {
+  if (codec === null || typeof codec !== 'object') return codec;
+  if (typeof codec.create === 'function') return codec;
+  const schema = codec.schema;
+  if (schema === undefined) return codec;
+  return { ...codec, create: () => schema };
+}
+
+TYPERT.schemas = (TYPERT.schemas ?? []).map((entry) => withCreateFactory(entry));
+TYPERT.invocations = TYPERT.invocations.map((invocation) => ({
+  ...invocation,
+  parameters: (invocation.parameters ?? []).map((parameter) => {
+    const next = { ...parameter, wire: parameter.wire ?? parameter.name };
+    if (next.codec !== undefined) next.codec = withCreateFactory(next.codec);
+    // 官方生成产物对每个参数都同时给 codec 与 strictCodec；0.2.x 的
+    // descriptor.input({ strict: true }) 只读 strictCodec，缺了会崩。
+    if (next.codec !== undefined) next.strictCodec = withCreateFactory(next.strictCodec ?? next.codec);
+    return next;
+  }),
+  result: withCreateFactory(invocation.result),
+}));

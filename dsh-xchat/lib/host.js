@@ -98,7 +98,7 @@ export default {
       if (mine.length === 0) return
       for (const entry of mine) {
         try {
-          ctx.subagents.interrupt(entry.childId, { kind: 'user', parentSessionId: entry.targetId })
+          ctx.subagents.interrupt(entry.childId, { kind: 'user' })
         } catch (e) { /* ignore */ }
         archiveSession(entry.childId).then(() => {
           xchatChildren.delete(entry.childId)
@@ -120,7 +120,8 @@ export default {
         const records = await ctx.sessionQuery.listSessions()
         for (const rec of records) {
           try {
-            const children = await ctx.subagents.listChildren(String(rec.header.id))
+            // 0.2.x: listChildren 已移除 → listDescendants(递归列举,行里仍带 label)
+            const children = await ctx.subagents.listDescendants(String(rec.header.id))
             for (const c of children) {
               const label = String(c.label || '')
               if (!label.startsWith('xchat:')) continue
@@ -400,10 +401,12 @@ export default {
             } else if (callerProvider && callerModel) {
               forkRequest.agentOptions = { provider: callerProvider, model: callerModel }
             }
-            const started = await ctx.subagents.startContinuable({
+            // 0.2.x: startContinuable → startActivation;forkRequest 摊平到 spec,delivery 必填。
+            const started = await ctx.subagents.startActivation({
               provider: 'fork',
               label: 'xchat:' + target,
-              request: forkRequest,
+              delivery: 'parent',
+              ...forkRequest,
               signal: exec.signal
             })
             xchatChildren.add(started.childId)
@@ -434,7 +437,8 @@ export default {
             // 1) 打断当前 turn：用子代理的 durable 直接父（目标会话 id）作为人类父地址，
             //    不依赖父 agent 是否还 live。
             try {
-              ctx.subagents.interrupt(entry.childId, { kind: 'user', parentSessionId: entry.targetId })
+              // 0.2.x: 用户授权分支只剩 { kind:'user' }
+              ctx.subagents.interrupt(entry.childId, { kind: 'user' })
             } catch (e) {
               // 兜底：父 agent 仍 live 时用 ancestor 形式。
               try {

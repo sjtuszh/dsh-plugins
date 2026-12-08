@@ -8,23 +8,36 @@
 
 ## ⚠️ 环境要求（先读这个）
 
-**已验证的运行组合 = DSH `0.1.5-rc.2` + 下表版本。插件目前只适配到 DSH `0.1.5-rc.2`。**
+**已验证的运行组合 = DSH `0.2.2-rc.5` + 下表版本（2026-12-08 完成 0.2.x 适配）。**
 
-- ⛔ **请勿把 DSH 升到 `0.2.0-rc.2`**（这是 npm 上的 `latest`）。插件尚未适配 0.2.x，**我们目前也没有适配 0.2.0 的计划**；升级后插件很可能不加载，甚至让 `dsh web` 起不来。
-- 安装 DSH 时**钉版本**：`npm i -g @deepseek-ai/dsh@0.1.5-rc.2`（不要用 `@latest` / `@next` / `@alpha`）。
-- 安装插件时也**钉版本**（下表），不要用 `@latest`，以免解析到未验证的新版本。
+- 新版插件在 `package.json` 里声明了 `engines.dsh = ">=0.2.2-rc.5 <0.3.0"`：**DSH 低于 0.2.2-rc.5 会被拒绝加载**，这是有意为之。
+- 仍想留在 `0.1.5-rc.2` 的用户请用**旧版本**插件（`dsh-cost-panel@1.7.1` / `dsh-organizer-sidebar@1.3.8` / `dsh-xchat@1.0.8` / `dsh-file-actions@0.1.0`），那些版本不含 0.2.x 的 API。
+- 安装 DSH 建议钉版本：`npm i -g @deepseek-ai/dsh@0.2.2-rc.5`。
+- ⚠️ **下面的新版本尚未发布到 npm**（本文档提交时 npm 上最新仍是 0.1.5 时代那批）。在发布前，请从**本仓库**安装：
 
-| 插件 | 实测稳定版本（本机正在跑） | 作用 |
+```powershell
+# 从本仓库源码安装（链接式，改代码即生效）
+dsh plugin --profile web add link:C:/Users/<你>/dsh-plugins/dsh-cost-panel
+dsh plugin --profile web add link:C:/Users/<你>/dsh-plugins/dsh-organizer-sidebar
+dsh plugin --profile web add link:C:/Users/<你>/dsh-plugins/dsh-xchat
+dsh plugin --profile web add link:C:/Users/<你>/dsh-plugins/dsh-lan
+dsh plugin --profile web add link:C:/Users/<你>/dsh-plugins/dsh-file-actions
+```
+
+| 插件 | 本仓库版本（已适配 0.2.2-rc.5） | 作用 |
 |---|---|---|
-| `dsh-cost-panel` | **1.7.0** | 双轨计费面板 |
-| `dsh-organizer-sidebar` | **1.0.7** | 会话侧边栏组织器 |
-| `dsh-xchat` | **1.0.7** | 跨会话知识桥 |
-| `dsh-lan` | **0.2.1** | LAN 网关 + 机器切换器 |
-| `dsh-file-actions` | **0.1.0** | 官方文件树行内 ⋯ 菜单 |
+| `dsh-cost-panel` | **1.8.0** | 双轨计费面板 |
+| `dsh-organizer-sidebar` | **1.4.0** | 会话侧边栏组织器 |
+| `dsh-xchat` | **1.1.0** | 跨会话知识桥 |
+| `dsh-lan` | **0.2.2** | LAN 网关 + 机器切换器（顺带修掉 `dsh.client.inject:["slots"]`） |
+| `dsh-file-actions` | **0.1.1** | 官方文件树行内 ⋯ 菜单 |
 
-> 同系列另有三个**补丁版**：`dsh-cost-panel@1.7.1`、`dsh-xchat@1.0.8`、`dsh-organizer-sidebar@1.3.8`——
-> 唯一改动是移除 DSH 0.1.5 已删除的 `@deepseek-ai/dsh-client-runtime` 声明（同样以 0.1.5-rc.2 为目标）。
-> 它们**未在上表这台机器上实跑验证**；如果你在 0.1.5-rc.2 上遇到插件 UI 不加载，可以换成它们。
+**0.2.x 适配改了什么**（细节见 [MEMORY.md §13.7](MEMORY.md)）：
+
+- **typert 清单补 `create()` 工厂**：0.2 的 `typert-loader` 要求每个 codec 带 `create: () => ZodSchema`，否则 `dsh-cost-panel#costglobal/snapshot`、`dsh-organizer-sidebar#organizer/*` 全部注册失败（这是"计费面板打不开/组织器不加载"的根因）。
+- **`ctx.subagents.startContinuable()` → `startActivation()`**（参数摊平，`delivery` 必填）；`list()` / `listChildren()` / `drainContinuableChildren()` 已移除 → 改用 `getProvider('fork'|'spawn')` 与 `listDescendants()`。
+- **`interrupt()` 用户授权只剩 `{ kind: 'user' }`**（不再带 `parentSessionId`）。
+- 声明 `engines.dsh`（0.2.1-alpha.3 起它单独决定兼容性）。
 
 ## 🖥️ 换新机？先看《新机 DSH 配置指南》
 
@@ -33,16 +46,16 @@
 
 **➡️ [`docs/new-machine-setup.zh.md`](docs/new-machine-setup.zh.md)**
 
-一页速记（**版本已钉死**）：
+一页速记（**DSH 钉 0.2.2-rc.5，插件从本仓库 link 安装**）：
 
 ```powershell
-npm i -g @deepseek-ai/dsh@0.1.5-rc.2      # 不要用 @latest（那是 0.2.0-rc.2，未适配）
+npm i -g @deepseek-ai/dsh@0.2.2-rc.5
 dsh web                                    # 首次自动初始化 web profile；记下带 ?token= 的 URL 并打开一次
-dsh plugin --profile web add dsh-cost-panel@1.7.0
-dsh plugin --profile web add dsh-organizer-sidebar@1.0.7
-dsh plugin --profile web add dsh-xchat@1.0.7
-dsh plugin --profile web add dsh-lan@0.2.1
-dsh plugin --profile web add dsh-file-actions@0.1.0
+dsh plugin --profile web add link:C:/path/to/dsh-plugins/dsh-cost-panel
+dsh plugin --profile web add link:C:/path/to/dsh-plugins/dsh-organizer-sidebar
+dsh plugin --profile web add link:C:/path/to/dsh-plugins/dsh-xchat
+dsh plugin --profile web add link:C:/path/to/dsh-plugins/dsh-lan
+dsh plugin --profile web add link:C:/path/to/dsh-plugins/dsh-file-actions
 # 在 cordis.patch.yml 里加 MCP 行，然后重启 dsh web
 ```
 
@@ -52,10 +65,10 @@ dsh plugin --profile web add dsh-file-actions@0.1.0
 
 | npm 包 | 目录 | 版本 | 状态 | 说明 |
 |--------|------|------|------|------|
-| `dsh-cost-panel` | [`dsh-cost-panel/`](dsh-cost-panel/) | 1.7.1 | ✅ 已装（npm `1.7.0`） | 双轨计费面板：会话头部实时计费、历史调用/定价表、跨会话总量统计、DeepSeek API 余额 |
-| `dsh-organizer-sidebar` | [`dsh-organizer-sidebar/`](dsh-organizer-sidebar/) | 1.3.8 | ✅ 已装（npm `1.0.7`，落后 5 个小版本） | 会话侧边栏组织器：拖拽分组/排序、已归档/已删除双 tab、批量还原、子代理管理 |
-| `dsh-xchat` | [`dsh-xchat/`](dsh-xchat/) | 1.0.8 | ✅ 已装（npm `1.0.7`） | 跨会话知识桥：`@` 会话候选 + 拖拽会话入聊天窗 + `xchat_query` 工具 |
-| `dsh-lan` | [`dsh-lan/`](dsh-lan/) | 0.2.0 | ✅ 已装（npm `0.2.1`） | LAN 网关 + 机器切换器：把各机 loopback 的 DSH 上抛局域网并互相内嵌。⚠️ 仓库源码比 npm 旧，发布前需先对齐 |
+| `dsh-cost-panel` | [`dsh-cost-panel/`](dsh-cost-panel/) | 1.8.0 | ✅ 已装（0.2.2-rc.5 适配） | 双轨计费面板：会话头部实时计费、历史调用/定价表、跨会话总量统计、DeepSeek API 余额 |
+| `dsh-organizer-sidebar` | [`dsh-organizer-sidebar/`](dsh-organizer-sidebar/) | 1.4.0 | ✅ 已装（0.2.2-rc.5 适配） | 会话侧边栏组织器：拖拽分组/排序、已归档/已删除双 tab、批量还原、子代理管理 |
+| `dsh-xchat` | [`dsh-xchat/`](dsh-xchat/) | 1.1.0 | ✅ 已装（0.2.2-rc.5 适配） | 跨会话知识桥：`@` 会话候选 + 拖拽会话入聊天窗 + `xchat_query` 工具 |
+| `dsh-lan` | [`dsh-lan/`](dsh-lan/) | 0.2.2 | ⚠️ 仓库版（npm 上仍是 0.2.1，发布前需对齐源码） | LAN 网关 + 机器切换器：把各机 loopback 的 DSH 上抛局域网并互相内嵌 |
 | `dsh-file-actions` | [`dsh-file-actions/`](dsh-file-actions/) | 0.1.0 | ✅ 已装（link） | 给**官方**右侧栏 Files 文件树加行内 ⋯ 菜单（复制文件地址 / 在文件管理器中显示），以 extension 档接管 `kind: files`，不改官方包 |
 | `dsh-file-panel` | [`dsh-file-panel/`](dsh-file-panel/) | 1.0.1 | ⛔ 已退役 | 旧的浮动文件树面板。DSH 0.1.5 官方右栏 Files tab + `dsh-resource://file/**` 文档预览 + 会话头部 Open In... 已覆盖其功能，已从 profile 卸载（`dsh-file-actions` 接替其中的行内动作） |
 | `dsh-tray` | [`dsh-tray/`](dsh-tray/) | — | 🧰 独立工具 | Windows 系统托盘启动器（无 `package.json`，不是插件） |

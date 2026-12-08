@@ -30,7 +30,7 @@ window.__ModuleLoader__.load({
           method: "getStatus",
           invocation: { kind: "direct" },
           parameters: [],
-          result: { mode: "strict", typeSymbol: "dsh-xchat/types#XChatStatus", schema: stubSchema },
+          result: { mode: "strict", typeSymbol: "dsh-xchat/types#XChatStatus", schema: stubSchema, create: function () { return stubSchema; } },
           sourceLocation: { file: "dsh-xchat/lib/host.js", line: 1, column: 1 }
         },
         {
@@ -40,7 +40,7 @@ window.__ModuleLoader__.load({
           method: "getConfig",
           invocation: { kind: "direct" },
           parameters: [],
-          result: { mode: "strict", typeSymbol: "dsh-xchat/types#XChatConfigResult", schema: stubSchema },
+          result: { mode: "strict", typeSymbol: "dsh-xchat/types#XChatConfigResult", schema: stubSchema, create: function () { return stubSchema; } },
           sourceLocation: { file: "dsh-xchat/lib/host.js", line: 1, column: 1 }
         },
         {
@@ -50,7 +50,7 @@ window.__ModuleLoader__.load({
           method: "listModels",
           invocation: { kind: "direct" },
           parameters: [],
-          result: { mode: "strict", typeSymbol: "dsh-xchat/types#XChatModelsResult", schema: stubSchema },
+          result: { mode: "strict", typeSymbol: "dsh-xchat/types#XChatModelsResult", schema: stubSchema, create: function () { return stubSchema; } },
           sourceLocation: { file: "dsh-xchat/lib/host.js", line: 1, column: 1 }
         },
         {
@@ -64,10 +64,10 @@ window.__ModuleLoader__.load({
               name: "request",
               wire: "request",
               source: "json",
-              codec: { mode: "strict", typeSymbol: "dsh-xchat/types#XChatSetConfigRequest", schema: stubSchema }
+              codec: { mode: "strict", typeSymbol: "dsh-xchat/types#XChatSetConfigRequest", schema: stubSchema, create: function () { return stubSchema; } }
             }
           ],
-          result: { mode: "strict", typeSymbol: "dsh-xchat/types#XChatConfigResult", schema: stubSchema },
+          result: { mode: "strict", typeSymbol: "dsh-xchat/types#XChatConfigResult", schema: stubSchema, create: function () { return stubSchema; } },
           sourceLocation: { file: "dsh-xchat/lib/host.js", line: 1, column: 1 }
         }
       ]

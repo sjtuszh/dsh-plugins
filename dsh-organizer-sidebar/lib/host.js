@@ -322,9 +322,11 @@ class SessionOrganizerService extends TypertRemoteService {
     const subagents = this.ctx.get('subagents');
     if (subagents === undefined) return { ok: false, error: 'subagents 服务不可用' };
     try {
-      const names = subagents.list();
+      // 0.2.x: ctx.subagents.list() 已移除,provider 只能按名字 getProvider 查。
+      // 内置实现两个:'fork'(inheritsParentContext:true) 与 'spawn'(false)。
+      const candidates = wantInherit ? ['fork', 'spawn'] : ['spawn', 'fork'];
       let provider = null;
-      for (const n of names) {
+      for (const n of candidates) {
         const p = subagents.getProvider(n);
         if (p && typeof p.prepareContinuable === 'function' && !!p.inheritsParentContext === wantInherit) { provider = n; break; }
       }
@@ -336,10 +338,13 @@ class SessionOrganizerService extends TypertRemoteService {
           ? '你是一个子智能体，名称「' + label + '」，已继承父会话的上下文。请回复一句话确认就绪，然后等待父会话发送任务。'
           : '你是一个子智能体，名称「' + label + '」。请回复一句话确认就绪，然后等待父会话发送任务。');
       const prompt = [{ type: 'text', text: taskText }];
-      const start = await subagents.startContinuable({
+      // 0.2.x: startContinuable → startActivation,任务参数摊平,delivery 必填。
+      const start = await subagents.startActivation({
         provider,
         label,
-        request: { prompt, parent },
+        delivery: 'parent',
+        prompt,
+        parent,
         signal: ctrl.signal,
       });
       return { ok: true, childId: start && start.childId };
@@ -386,12 +391,13 @@ class SessionOrganizerService extends TypertRemoteService {
       if (source === undefined) source = await this._resolveAgent(sourceId, ctrl.signal);
       if (source === undefined) return { ok: false, error: '源子智能体无法恢复，无法分叉复制' };
       let provider = null;
-      for (const n of subagents.list()) {
+      for (const n of ['fork', 'spawn']) {
         const p = subagents.getProvider(n);
         if (p && typeof p.prepareContinuable === 'function' && p.inheritsParentContext === true) { provider = n; break; }
       }
       if (provider === null) return { ok: false, error: '没有可用的继承型子代理 provider' };
-      const existing = await subagents.listChildren(sourceId);
+      // 0.2.x: listChildren(parent) 已移除 → listDescendants(root) 递归列举(行里仍带 label)。
+      const existing = await subagents.listDescendants(sourceId, ctrl.signal);
       const labels = new Set();
       for (const entry of existing) {
         if (entry && entry.kind === 'child' && typeof entry.label === 'string') labels.add(entry.label);
@@ -403,7 +409,7 @@ class SessionOrganizerService extends TypertRemoteService {
       let label = base + ' ' + n;
       while (labels.has(label)) { n += 1; label = base + ' ' + n; }
       const prompt = [{ type: 'text', text: '你是子智能体「' + base + '」的分叉副本「' + label + '」，已继承源子智能体的上下文。请确认就绪并等待任务。' }];
-      const started = await subagents.startContinuable({ provider, label, request: { prompt, parent: source }, signal: ctrl.signal });
+      const started = await subagents.startActivation({ provider, label, delivery: 'parent', prompt, parent: source, signal: ctrl.signal });
       return { ok: true, childId: started.childId, name: label };
     } catch (e) {
       return { ok: false, error: (e && e.message) ? String(e.message) : String(e) };
@@ -449,13 +455,13 @@ class SessionOrganizerService extends TypertRemoteService {
     if (wsr === undefined) return { ok: false, error: 'workspaceRegistry 服务不可用' };
     try {
       try {
-        subagents.interrupt(childId, { kind: 'user', parentSessionId: parentId });
+        // 0.2.x: 用户授权分支只剩 { kind: 'user' }(不再带 parentSessionId 字段)。
+        subagents.interrupt(childId, { kind: 'user' });
       } catch (e) {
         try { subagents.interrupt(childId, { kind: 'ancestor', agent: parent }); } catch (e2) { /* 继续 */ }
       }
-      if (parent !== undefined) {
-        try { await subagents.drainContinuableChildren(parent, [childId]); } catch (e) { /* 父非 live 时降级 */ }
-      }
+      // 0.2.x: drainContinuableChildren 已移除 —— 按 id 释放单个驻留子代理没有替代方法,
+      // 这里只保留 interrupt + 归档;整棵树关闭才用 drainDescendants([root])。
       await wsr.archiveSession(childId);
       return { ok: true };
     } catch (e) {

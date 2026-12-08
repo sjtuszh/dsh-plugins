@@ -1,6 +1,6 @@
 {
   "name": "dsh-file-actions",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "给官方右侧栏 Files 文件树加行内 ⋯ 菜单：复制文件地址 / 在文件管理器中显示。以 extension 档接管 tab kind `files`（不改官方包，卸载即恢复官方实现）。",
   "type": "module",
   "main": "lib/host.js",
@@ -40,5 +40,8 @@
         "@deepseek-ai/dsh-client-ui-sidebar-right"
       ]
     }
+  },
+  "engines": {
+    "dsh": ">=0.2.2-rc.5 <0.3.0"
   }
 }

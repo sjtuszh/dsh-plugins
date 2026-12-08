@@ -7,22 +7,20 @@
 
 ## ⚠️ 环境要求（先读这个）
 
-**已验证的运行组合 = DSH `0.1.5-rc.2` + 下表版本。插件只适配到 DSH `0.1.5-rc.2`。**
+**已验证的运行组合 = DSH `0.2.2-rc.5` + 下表版本（2026-12-08 完成 0.2.x 适配）。**
 
-- ⛔ **不要把 DSH 升到 `0.2.0-rc.2`**（npm 上的 `latest`）。插件尚未适配 0.2.x，**目前没有适配 0.2.0 的计划**；升上去插件很可能不加载，甚至 `dsh web` 起不来。
-- **DSH 钉版本安装**：`npm i -g @deepseek-ai/dsh@0.1.5-rc.2`（别用 `@latest` / `@next` / `@alpha`）
-- **插件也钉版本**（下面 §3.2 的表），别用 `@latest`
+- 新版插件声明 `engines.dsh = ">=0.2.2-rc.5 <0.3.0"`：**DSH 低于 0.2.2-rc.5 会被直接拒绝加载**。
+- 还留在 `0.1.5-rc.2` 的机器请用旧版插件（`dsh-cost-panel@1.7.1` / `dsh-organizer-sidebar@1.3.8` / `dsh-xchat@1.0.8` / `dsh-file-actions@0.1.0`）。
+- **DSH 钉版本安装**：`npm i -g @deepseek-ai/dsh@0.2.2-rc.5`
+- ⚠️ 下表的版本**尚未发布到 npm**；发布前请用 §3.2 的 `link:` 方式从本仓库安装。
 
-| 插件 | 实测稳定版本（本机正在跑） |
+| 插件 | 本仓库版本（0.2.2-rc.5 适配后） |
 |---|---|
-| `dsh-cost-panel` | **1.7.0** |
-| `dsh-organizer-sidebar` | **1.0.7** |
-| `dsh-xchat` | **1.0.7** |
-| `dsh-lan` | **0.2.1** |
-| `dsh-file-actions` | **0.1.0** |
-
-> 同系列三个补丁版 `1.7.1` / `1.0.8` / `1.3.8` 的唯一改动是移除 DSH 0.1.5 已删除的
-> `@deepseek-ai/dsh-client-runtime` 声明；未在本机实跑验证，遇到插件 UI 不加载时可换用。
+| `dsh-cost-panel` | **1.8.0** |
+| `dsh-organizer-sidebar` | **1.4.0** |
+| `dsh-xchat` | **1.1.0** |
+| `dsh-lan` | **0.2.2** |
+| `dsh-file-actions` | **0.1.1** |
 
 ---
 
@@ -40,9 +38,9 @@
 ## 1. 安装 DSH
 
 ```powershell
-# ⚠️ 必须钉版本：npm 上的 @latest 已经是 0.2.0-rc.2，插件还没适配
-npm i -g @deepseek-ai/dsh@0.1.5-rc.2
-dsh --version                    # 应显示 0.1.5-rc.2
+# 钉版本：插件已按 0.2.2-rc.5 适配（engines.dsh 会拒绝更低版本）
+npm i -g @deepseek-ai/dsh@0.2.2-rc.5
+dsh --version                    # 应显示 0.2.2-rc.5
 ```
 
 `dsh` 是唯一受支持的启动器；`web` / `headless` / `sdk` / `sdk-minimal` / `acp` 这几个 profile **首次使用时会从随附模板自动初始化**到 `$DSH_HOME\profiles\<name>`，不需要手动建目录。
@@ -112,24 +110,24 @@ node tools\dsh-embed-proxy.mjs          # 回环注入代理：127.0.0.1:3081 �
 
 > 已移除：`dsh-computer-use`（本地 fork，npm 上该包属上游作者）、`dsh-agent-teams`（fork 仓库，其 npm 包已改名 `dsh-agent-squad`）。
 
-### 3.2 安装命令（**钉版本**）
+### 3.2 安装命令（从本仓库 link；npm 发布后可改用版本号）
 
 ```powershell
-dsh plugin --profile web add dsh-cost-panel@1.7.0
-dsh plugin --profile web add dsh-organizer-sidebar@1.0.7
-dsh plugin --profile web add dsh-xchat@1.0.7
-dsh plugin --profile web add dsh-lan@0.2.1
-dsh plugin --profile web add dsh-file-actions@0.1.0
+# 0.2.2-rc.5 适配版尚未发布到 npm，先链接本仓库源码（改代码即生效）
+dsh plugin --profile web add link:C:/path/to/dsh-plugins/dsh-cost-panel
+dsh plugin --profile web add link:C:/path/to/dsh-plugins/dsh-organizer-sidebar
+dsh plugin --profile web add link:C:/path/to/dsh-plugins/dsh-xchat
+dsh plugin --profile web add link:C:/path/to/dsh-plugins/dsh-lan
+dsh plugin --profile web add link:C:/path/to/dsh-plugins/dsh-file-actions
 
 # 装完必须重启 dsh web（客户端模块图与 bundle 都是启动时缓存的）
 ```
 
-**为什么必须写版本号**：`@latest` 可能解析到未适配的新版本；而 DSH 本体那边 `latest` 已经是 `0.2.0-rc.2`。
-上表这套是**本机实测跑得起来**的组合。
+发布到 npm 之后，改成版本号形式即可（`dsh-cost-panel@1.8.0` / `dsh-organizer-sidebar@1.4.0` /
+`dsh-xchat@1.1.0` / `dsh-lan@0.2.2` / `dsh-file-actions@0.1.1`）。
 
-> 同系列的三个补丁版 `dsh-cost-panel@1.7.1` / `dsh-xchat@1.0.8` / `dsh-organizer-sidebar@1.3.8` 只移除了
-> DSH 0.1.5 已删除的 `@deepseek-ai/dsh-client-runtime` 声明，同样以 0.1.5-rc.2 为目标；未在本机实跑验证，
-> 若在 0.1.5-rc.2 上遇到插件 UI 不加载可换用。
+**还留在 0.1.5-rc.2 的机器**继续用旧版：`@1.7.1` / `@1.3.8` / `@1.0.8` / `@0.2.1` / `@0.1.0`——
+新版代码用到 0.2.x 才有的 `ctx.subagents.startActivation()` 与新 typert codec 契约，混装会失败。
 
 `dsh plugin` 是在 profile 目录里转发给 **pnpm**。插件包内声明了 `dsh.bundle.patch`，安装时其 patch 会自动挂载，
 并把包名追加进 `profiles\web\package.json` 的 `dsh.profile.bundles`。
@@ -329,15 +327,15 @@ node tools\inventory-installed.mjs "$env:USERPROFILE\.dsh\profiles\web\node_modu
 ## 10. 一页速记
 
 ```powershell
-# 全部钉版本：DSH 停在 0.1.5-rc.2（npm 的 latest 已是未适配的 0.2.0-rc.2）
-npm i -g @deepseek-ai/dsh@0.1.5-rc.2
+# DSH 钉 0.2.2-rc.5（插件已按它适配，engines.dsh 会拒绝更低版本）
+npm i -g @deepseek-ai/dsh@0.2.2-rc.5
 dsh web                                   # 首次自动建 web profile，记下带 ?token= 的 URL
 # 用那条 URL 打开一次浏览器 → 完成认证
-dsh plugin --profile web add dsh-cost-panel@1.7.0
-dsh plugin --profile web add dsh-organizer-sidebar@1.0.7
-dsh plugin --profile web add dsh-xchat@1.0.7
-dsh plugin --profile web add dsh-lan@0.2.1
-dsh plugin --profile web add dsh-file-actions@0.1.0
+dsh plugin --profile web add link:C:/path/to/dsh-plugins/dsh-cost-panel
+dsh plugin --profile web add link:C:/path/to/dsh-plugins/dsh-organizer-sidebar
+dsh plugin --profile web add link:C:/path/to/dsh-plugins/dsh-xchat
+dsh plugin --profile web add link:C:/path/to/dsh-plugins/dsh-lan
+dsh plugin --profile web add link:C:/path/to/dsh-plugins/dsh-file-actions
 # 在 cordis.patch.yml 里加 MCP 行（GitHub / 立创商城社区版 / LTspice）
 # 重启 dsh web
 ```
