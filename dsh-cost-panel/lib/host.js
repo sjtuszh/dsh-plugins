@@ -41,11 +41,18 @@ const RELAY_RATES = {
 };
 const DEFAULT_RELAY = 'gpt-5.4';
 
+// DeepSeek 官方档:人民币/1M tokens,来源 = 官方定价页(2026-12-08 逐项核对)
+//   https://api-docs.deepseek.com/zh-cn/quick_start/pricing
+// 现行规则(2026-08-17 起):工作日 09:00–12:00、14:00–18:00(北京)为高峰价;其余时段(含周末与
+// 中国法定节假日)为空闲价,空闲价 = 高峰价的一半。官网当前两档:
+//   deepseek-flash  : 命中 0.02 / 未命中 1   / 输出 4    (高峰 ×2 → 0.04 / 2 / 8)
+//   deepseek-v4-pro : 命中 0.15 / 未命中 4.5 / 输出 13.5 (高峰 ×2 → 0.30 / 9 / 27)
+// `old` 只用于 2026-08-17 之前发生的历史事件,不再参与新调用的计价。
 const LEGACY_RATES = {
   flash: {
     old: { hit: 0.02, miss: 1.0, out: 2.0 },
-    off: { hit: 0.05, miss: 1.5, out: 4.5 },
-    peak: { hit: 0.10, miss: 3.0, out: 9.0 },
+    off: { hit: 0.02, miss: 1.0, out: 4.0 },
+    peak: { hit: 0.04, miss: 2.0, out: 8.0 },
   },
   pro: {
     old: { hit: 0.025, miss: 3.0, out: 6.0 },
@@ -55,7 +62,7 @@ const LEGACY_RATES = {
 };
 
 const SCHEME_LABELS = { old: '旧价(8/17前)', off: '空闲价', peak: '高峰价' };
-const TIER_LABELS = { flash: 'Flash 档（deepseek-*）', pro: 'Pro 档（deepseek-*-pro）' };
+const TIER_LABELS = { flash: 'Flash 档（deepseek-flash 等）', pro: 'Pro 档（deepseek-v4-pro 等）' };
 
 function isPeakHour(now) {
   const bj = new Date(now + 8 * 3600e3);
@@ -462,7 +469,7 @@ export default {
           prices: {
             creditToRmb: CREDIT_TO_RMB,
             defaultRelay: DEFAULT_RELAY,
-            peakHours: '工作日 09:00–12:00、14:00–18:00;周末(周六日)全天空闲价(2026-08-23 起)',
+            peakHours: '工作日 09:00–12:00、14:00–18:00 为高峰;其余时段(含周末与中国法定节假日)为空闲价',
             scheme: schemeInfo(now),
             relay: Object.keys(RELAY_RATES).map((model) => ({ model, ...RELAY_RATES[model] })),
             legacy: Object.keys(LEGACY_RATES).map((tier) => ({
