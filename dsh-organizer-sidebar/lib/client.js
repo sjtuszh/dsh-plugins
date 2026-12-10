@@ -108,7 +108,7 @@ window.__ModuleLoader__.load({
     // 非 Proxy),必须 inject "remote.organizer" 才能被注入——单包自 $mount 与
     // inject 不冲突:mount 注册 typert 描述符,remote.organizer 服务的安装由
     // gateway 独立完成,Cordis inject 机制等待依赖就绪,不会自依赖死锁。
-    var inject = ["slots", "remote", "sessions", "workspaces"];
+    var inject = ["slots", "remote", "sessions", "workspaces", "uiWorkspace"];
 
     // Typert remote 描述符(原 mount 包内联,单包合并后本包自带):
     // 与 dsh-organizer-sidebar/lib/typert.host.js 清单对应,客户端经它调用 Host。
@@ -334,6 +334,9 @@ window.__ModuleLoader__.load({
       }
       var sessionsService = ctx.sessions;
       var workspacesService = ctx.workspaces;
+      // 0.2.x:客户端 sessions 服务不再有 open();"选中会话并展示其 Conversation" 改由
+      // uiWorkspace.openSession(target) 负责(SessionTarget = SessionId | SubagentAddress)。
+      var uiWorkspaceService = ctx.uiWorkspace;
 
       var CHAT_ICON = '\u{1F4AC}'; // 💬 speech bubble — ordinary conversations
       var LEADER_ICON = '\u{1F454}'; // 👔 necktie — agent-teams captain (main session)
@@ -586,13 +589,13 @@ window.__ModuleLoader__.load({
         }
 
         // 主动刷新每个可见父会话的子代理目录:runtime 默认只在聚焦/open 的父会话上
-        // 刷新目录(refreshSubagents),侧栏展示整棵会话树,若不主动调用,非聚焦父会话
+        // 刷新目录(refreshProjections),侧栏展示整棵会话树,若不主动调用,非聚焦父会话
         // 的子代理不会进入 subagentsByParent → 侧栏看不到"刚拉起的子智能体"。
-        // refreshSubagents 让目录进入 ready 态;已 ready 的跳过 → 每个父会话只请求一次,
+        // refreshProjections 让目录进入 ready 态;已 ready 的跳过 → 每个父会话只请求一次,
         // refreshReq 兜底避免重复编排(会话增删后对新增父会话仍会请求)。
         var refreshReq = react.useRef({});
         react.useEffect(function () {
-          if (!sessionsService || typeof sessionsService.refreshSubagents !== 'function') return;
+          if (!sessionsService || typeof sessionsService.refreshProjections !== 'function') return;
           for (var idk of Object.keys(byId)) {
             var sk = byId[idk];
             if (!sk || sk.origin === 'subagent' || archived.has(idk)) continue;
@@ -600,7 +603,7 @@ window.__ModuleLoader__.load({
             if (snap && snap.state === 'ready') continue;
             if (refreshReq.current[idk]) continue;
             refreshReq.current[idk] = true;
-            sessionsService.refreshSubagents(idk).then(function () {}, function () {});
+            sessionsService.refreshProjections(idk).then(function () {}, function () {});
           }
         }, [list, wsState]);
 
@@ -858,12 +861,17 @@ window.__ModuleLoader__.load({
         }
 
         // ---- actions ----
-        function openSession(id) { if (sessionsService) sessionsService.open(id); }
+        // 0.2.x:sessions.open() 已移除 → uiWorkspace.openSession(id);老版本 DSH 仍回退 sessions.open。
+        function openSession(id) {
+          if (!id) return;
+          if (uiWorkspaceService && typeof uiWorkspaceService.openSession === 'function') { uiWorkspaceService.openSession(id); return; }
+          if (sessionsService && typeof sessionsService.open === 'function') sessionsService.open(id);
+        }
         function renameSession(id) { setModal({ kind: 'session-rename', id: id, title: titleOf(id) }); setDraft(titleOf(id)); }
         function forkSession(id) {
           if (!sessionsService) return;
           sessionsService.fork({ sessionId: id, increaseTitle: true }).then(function (childId) {
-            sessionsService.open(childId);
+            openSession(childId);
           }, function () {});
         }
         function archiveSession(id) {
@@ -1228,8 +1236,8 @@ window.__ModuleLoader__.load({
         // 让本次刷新不因"已请求过"而被跳过。
         function refreshParent(parentId) {
           delete refreshReq.current[parentId];
-          if (sessionsService && typeof sessionsService.refreshSubagents === 'function') {
-            sessionsService.refreshSubagents(parentId).then(function () {}, function () {});
+          if (sessionsService && typeof sessionsService.refreshProjections === 'function') {
+            sessionsService.refreshProjections(parentId).then(function () {}, function () {});
           }
         }
         // catalog 里每个 child 的活动态:仅编目(不在 byId)的子代理按目录 activity
